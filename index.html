@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>色彩命名實驗室 Color Naming Lab — 語言如何切割彩虹</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;background:#141118;color:#f0eaf4}
+header,main,footer{max-width:1020px;margin:auto;padding:16px}h1{margin:4px 0;font-size:1.55rem}.sub{color:#c3b6cf;line-height:1.7}
+main{display:grid;gap:14px;padding-top:0}.card{background:#1f1a26;border:1px solid #3a3047;border-radius:14px;padding:14px}
+h2{margin:2px 0 8px;font-size:1.12rem}h3{margin:12px 0 6px;font-size:1rem}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}button,select,input{font:inherit}
+button{background:#5b3a8c;color:#fff;border:1px solid #7a55b3;border-radius:9px;padding:8px 12px;cursor:pointer}
+button:hover{background:#c2543a;border-color:#c2543a}button.alt{background:#2c2438;border-color:#4a3d5e}
+button:disabled{opacity:.45;cursor:default}
+select{background:#17131e;color:#fff;border:1px solid #4a3d5e;border-radius:8px;padding:7px}
+label{font-size:.88rem;color:#d8cde4}input[type=range]{accent-color:#e08a2e}
+.chip{width:min(300px,80vw);height:190px;border-radius:14px;border:2px solid #00000055;margin:8px auto;box-shadow:0 6px 22px #0008}
+.termBtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.termBtns button{min-width:76px;padding:10px 8px;background:#2c2438;border-color:#4a3d5e}
+.termBtns button .sw{display:block;width:100%;height:16px;border-radius:5px;margin-bottom:5px;border:1px solid #0006}
+.termBtns button:hover{background:#5b3a8c}
+.mini{display:flex;gap:10px;justify-content:center;margin:10px 0}
+.mini .m{width:min(120px,26vw);height:110px;border-radius:12px;border:2px solid #00000055;cursor:pointer;padding:0}
+.mini .m:hover{outline:3px solid #e8b34b}
+canvas{width:100%;background:#100d15;border-radius:10px;display:block}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+.stat{background:#17131e;border-radius:10px;padding:10px}.stat b{font-size:1.3rem;display:block;color:#f2b879}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{padding:6px 8px;border-bottom:1px solid #352b45;text-align:left;vertical-align:top}
+.sw2{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid #0007;vertical-align:-2px;margin-right:5px}
+.note{color:#b7a8c7;font-size:.88rem;line-height:1.7}.big{font-size:1.05rem}
+.stageBar{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.stageBar span{padding:5px 9px;border-radius:20px;background:#2c2438;border:1px solid #4a3d5e;font-size:.86rem}
+.stageBar span.new{background:#5b3a8c;border-color:#e8b34b;color:#ffe9bd}
+footer{color:#9d8db1;font-size:.82rem;line-height:1.7}
+@media(max-width:560px){.chip{height:150px}th,td{padding:5px 4px;font-size:.82rem}}
+</style></head><body>
+<header><h1>🌈 色彩命名實驗室 Color Naming Lab</h1>
+<p class="sub">彩虹是連續的，但語言把它切成一格一格的類別。親自做一次色彩命名任務，畫出你自己的類別邊界；
+比較 Berlin &amp; Kay 的基本色彩詞階段與不同語言的切割方式；再用「找不同」任務體驗類別知覺（categorical perception）——
+跨越類別邊界的兩個顏色，通常比類別內同等色差的兩個顏色更容易分辨。</p></header>
+<main>
+
+<section class="card">
+<h2>① 命名任務：這是什麼顏色？</h2>
+<p class="note">系統會依序（隨機順序）呈現 36 張色票，色相每 10° 一張（飽和度 85%、明度 55%）。請用你平常會說的詞回答，不要想太久——
+語言學家正是用這種任務測出每個人的類別邊界。答完後下方會畫出你的個人邊界圖。</p>
+<div class="row">
+<button id="startSweep">開始 36 張命名任務</button>
+<button id="resetNaming" class="alt">清除作答</button>
+<span id="sweepProgress" class="note">尚未開始</span>
+</div>
+<div class="chip" id="namingChip" style="background:#3a3047"></div>
+<div class="termBtns" id="termBtns"></div>
+<p class="note" id="namingMsg">按「開始」後色票會出現在上方，點一個色彩詞作答。</p>
+<h3>你的個人類別邊界圖</h3>
+<canvas id="boundaryCanvas" width="960" height="190"></canvas>
+<p class="note">上排：你對每個色相的命名（未答為深灰）。下排：典型邊界（示範用簡化值，見下方說明）的色相帶，
+白色刻度為典型邊界位置。你的邊界若與刻度錯開，就是你的語言習慣與「平均」不同的地方。</p>
+<div class="stats">
+<div class="stat">已作答<b id="stAnswered">0 / 36</b></div>
+<div class="stat">測得邊界數<b id="stBoundaries">—</b></div>
+<div class="stat">與典型邊界平均偏差<b id="stDeviation">—</b></div>
+<div class="stat">你用到的色彩詞<b id="stTermsUsed">—</b></div>
+</div>
+<div id="boundaryTable"></div>
+</section>
+
+<section class="card">
+<h2>② Berlin &amp; Kay：基本色彩詞的演化階段</h2>
+<p class="note">1969 年 Berlin &amp; Kay 比較了 98 種語言，提出基本色彩詞（basic color terms）大致依固定順序出現：
+先有黑／白，再加紅，接著綠與黃，然後藍、棕，最後才是紫、粉紅、橙、灰。後續研究修正了細節，
+但「不是所有語言都把彩虹切成一樣多格」這一點已被廣泛接受。拖動滑桿看每個階段的詞彙。</p>
+<div class="row"><label>階段 <input type="range" id="stageRange" min="1" max="7" step="1" value="7"></label>
+<b id="stageLabel" class="big"></b><span class="note" id="stageNote"></span></div>
+<div class="stageBar" id="stageBar"></div>
+</section>
+
+<section class="card">
+<h2>③ 不同語言，切法不同</h2>
+<p class="note">同一個藍色區域，俄語分成兩個基本詞；日語的「青（ao）」歷史上涵蓋綠到藍；Himba 語只有 5 個基本色彩詞，
+Dani 語甚至只有 2 個。下表為教學簡化整理，詞彙拼寫與涵蓋範圍在學界仍有討論。</p>
+<div id="langTable"></div>
+</section>
+
+<section class="card">
+<h2>④ 類別知覺：找不同</h2>
+<p class="note">三張色票中有一張色相不同，點出它。有些題目的色差跨越「綠／藍」邊界（約 165°），有些完全落在同一類別內，
+但色差大小相同。若你的跨類別題正確率更高、反應更快，就重現了類別知覺效應。
+（效果大小受語言、任務與訓練影響，學界對其成因仍有爭論；這裡是示範，不是心理測驗。）</p>
+<div class="row">
+<button id="startTrial">開始一題</button>
+<span id="trialMsg" class="note">按「開始一題」後點出不同的那張。</span>
+</div>
+<div class="mini" id="trialChips"></div>
+<div class="stats">
+<div class="stat">跨類別題正確率<b id="stAcross">—</b></div>
+<div class="stat">類別內題正確率<b id="stWithin">—</b></div>
+<div class="stat">跨類別平均反應<b id="stAcrossRt">—</b></div>
+<div class="stat">類別內平均反應<b id="stWithinRt">—</b></div>
+</div>
+</section>
+
+<section class="card">
+<h2>⑤ 最佳範例（focal color）</h2>
+<p class="note">選一個色彩詞，拖動色相滑桿到你覺得「最標準、最像這個詞」的顏色，儲存後與典型焦點色相比較。
+Berlin &amp; Kay 發現：即使語言的詞彙數量不同，人們挑的「最佳紅」「最佳藍」卻相當一致。</p>
+<div class="row">
+<label>色彩詞 <select id="focalTerm"></select></label>
+<label style="flex:1;min-width:180px">色相 <input type="range" id="focalHue" min="0" max="359" step="1" value="0" style="width:100%"></label>
+<button id="saveFocal">儲存我的最佳範例</button>
+</div>
+<div class="chip" id="focalChip" style="height:110px"></div>
+<div id="focalTable"></div>
+</section>
+
+</main>
+<footer>
+免責聲明：本頁為語言學／心理學教育示範，非營利、僅供學習與娛樂。色彩詞階段、語言詞彙表與「典型邊界／焦點色相」
+皆為教學簡化值（真實研究中邊界因語言、文化、個人與螢幕校色而異）；螢幕呈現的顏色未經校色，不能用於色彩科學測量。
+類別知覺任務為示範，不具心理測驗或診斷效力。作答僅儲存在你的瀏覽器（localStorage），不會上傳。
+</footer>
+<script>
+(function(){
+'use strict';
+/* ---------- core color model ---------- */
+function clamp(v,a,b){return Math.min(b,Math.max(a,v));}
+function normHue(h){return ((h%360)+360)%360;}
+function hslToRgb(h,s,l){
+  h=normHue(h)/360; s=clamp(s,0,100)/100; l=clamp(l,0,100)/100;
+  if(s===0){var v=Math.round(l*255);return{r:v,g:v,b:v};}
+  var q=l<0.5?l*(1+s):l+s-l*s, p=2*l-q;
+  function f(t){t=((t%1)+1)%1;
+    if(t<1/6)return p+(q-p)*6*t;
+    if(t<1/2)return q;
+    if(t<2/3)return p+(q-p)*(2/3-t)*6;
+    return p;}
+  return{r:Math.round(f(h+1/3)*255),g:Math.round(f(h)*255),b:Math.round(f(h-1/3)*255)};
+}
+function rgbToHsl(r,g,b){
+  r/=255;g/=255;b/=255;
+  var mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,h=0,s=0,d=mx-mn;
+  if(d!==0){
+    s=l>0.5?d/(2-mx-mn):d/(mx+mn);
+    if(mx===r)h=((g-b)/d+(g<b?6:0))*60;
+    else if(mx===g)h=((b-r)/d+2)*60;
+    else h=((r-g)/d+4)*60;
+  }
+  return{h:normHue(h),s:s*100,l:l*100};
+}
+function rgbToHex(r,g,b){
+  function p(v){return clamp(Math.round(v),0,255).toString(16).padStart(2,'0');}
+  return '#'+p(r)+p(g)+p(b);
+}
+function hexToRgb(hex){
+  var m=/^#?([0-9a-f]{6})$/i.exec(String(hex).trim());
+  if(!m)return null;
+  var n=parseInt(m[1],16);
+  return{r:(n>>16)&255,g:(n>>8)&255,b:n&255};
+}
+function hslCss(h,s,l){return 'hsl('+normHue(h)+','+clamp(s,0,100)+'%,'+clamp(l,0,100)+'%)';}
+function hueDistance(a,b){var d=Math.abs(normHue(a)-normHue(b))%360;return d>180?360-d:d;}
+function relativeLuminance(r,g,b){
+  function f(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);}
+  return 0.2126*f(r)+0.7152*f(g)+0.0722*f(b);
+}
+function mulberry32(seed){
+  var a=seed>>>0;
+  return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+}
+
+/* ---------- basic color terms & Berlin & Kay stages ---------- */
+var TERMS=[
+ {id:'white',zh:'白',en:'white',focalHue:null,swatch:'#f5f5f5'},
+ {id:'black',zh:'黑',en:'black',focalHue:null,swatch:'#151515'},
+ {id:'red',zh:'紅',en:'red',focalHue:0,swatch:hslCss(0,85,50)},
+ {id:'green',zh:'綠',en:'green',focalHue:130,swatch:hslCss(130,70,38)},
+ {id:'yellow',zh:'黃',en:'yellow',focalHue:55,swatch:hslCss(55,95,52)},
+ {id:'blue',zh:'藍',en:'blue',focalHue:220,swatch:hslCss(220,85,52)},
+ {id:'brown',zh:'棕',en:'brown',focalHue:25,swatch:hslCss(25,60,30)},
+ {id:'purple',zh:'紫',en:'purple',focalHue:275,swatch:hslCss(275,70,48)},
+ {id:'pink',zh:'粉紅',en:'pink',focalHue:330,swatch:hslCss(330,85,72)},
+ {id:'orange',zh:'橙',en:'orange',focalHue:32,swatch:hslCss(32,95,52)},
+ {id:'gray',zh:'灰',en:'gray',focalHue:null,swatch:'#8a8a8a'}
+];
+var termById={};TERMS.forEach(function(t){termById[t.id]=t;});
+var STAGES=[
+ {stage:'I',adds:['white','black'],note:'只有明／暗兩類，如 Dani 語的 mili／mola。'},
+ {stage:'II',adds:['red'],note:'第三個詞幾乎總是紅色。'},
+ {stage:'III',adds:['green'],note:'加入綠或黃（兩者擇一先出現；此處以綠示範）。'},
+ {stage:'IV',adds:['yellow'],note:'綠與黃都齊了。'},
+ {stage:'V',adds:['blue'],note:'藍色獨立成類；在此之前常與綠／黑合併（如日語歷史上的「青」）。'},
+ {stage:'VI',adds:['brown'],note:'加入棕色。'},
+ {stage:'VII',adds:['purple','pink','orange','gray'],note:'紫、粉紅、橙、灰陸續出現，達 11 個基本詞（如英語）。'}
+];
+function termsUpToStage(n){
+  n=clamp(Math.round(n),1,7);var out=[];
+  for(var i=0;i<n;i++)out=out.concat(STAGES[i].adds);
+  return out;
+}
+
+/* ---------- languages (teaching simplification) ---------- */
+var LANGUAGES=[
+ {name:'英語 English',count:11,terms:['white','black','red','green','yellow','blue','brown','purple','pink','orange','gray'],
+  note:'Berlin & Kay 的 11 詞完整系統。'},
+ {name:'華語（國語）',count:11,terms:['白','黑','紅','綠','黃','藍','棕','紫','粉紅','橙','灰'],
+  note:'常被列為 11 詞；「青」是歷史詞，現代多指藍綠之間，基本詞地位有討論。'},
+ {name:'俄語 Русский',count:12,terms:['белый 白','чёрный 黑','красный 紅','зелёный 綠','жёлтый 黃','синий 深藍','голубой 淺藍','коричневый 棕','фиолетовый 紫','розовый 粉紅','оранжевый 橙','серый 灰'],
+  note:'藍色分成 синий（深藍）與 голубой（淺藍）兩個基本詞——俄語者分辨這條邊界兩側的藍通常更快。'},
+ {name:'日語 日本語',count:11,terms:['白 shiro','黒 kuro','赤 aka','緑 midori','黄 kiiro','青 ao','茶 chairo','紫 murasaki','ピンク pinku','オレンジ orenji','灰 haiiro'],
+  note:'歷史上「青（ao）」涵蓋綠到藍（綠燈至今仍叫「青信号」）；現代才有獨立的「緑（midori）」。'},
+ {name:'Himba 語（納米比亞）',count:5,terms:['serandu 紅／棕／橙一帶','zoozu 黑／深色一帶','vapa 白／淺色一帶','buru 綠／藍一帶','dambu 其他綠色調'],
+  note:'只有 5 個基本詞，涵蓋範圍與英語大不相同；相關知覺研究結果曾引發方法學爭論。'},
+ {name:'Dani 語（新幾內亞）',count:2,terms:['mili 明／暖色一帶','mola 暗／冷色一帶'],
+  note:'Berlin & Kay 階段 I 的經典例子：只有明、暗兩類，卻仍能記住焦點色。'}
+];
+
+/* ---------- typical categories on the hue circle (simplified) ---------- */
+var CATEGORY_RANGES=[ /* [from,to) degrees, saturated chips */
+ {term:'red',from:345,to:15},
+ {term:'orange',from:15,to:45},
+ {term:'yellow',from:45,to:70},
+ {term:'green',from:70,to:165},
+ {term:'blue',from:165,to:255},
+ {term:'purple',from:255,to:290},
+ {term:'pink',from:290,to:345}
+];
+function categoryOfHue(h){
+  h=normHue(h);
+  for(var i=0;i<CATEGORY_RANGES.length;i++){
+    var r=CATEGORY_RANGES[i];
+    if(r.from<r.to){if(h>=r.from&&h<r.to)return r.term;}
+    else if(h>=r.from||h<r.to)return r.term;
+  }
+  return 'red';
+}
+var TYPICAL_BOUNDARIES=CATEGORY_RANGES.map(function(r,i){
+  var prev=CATEGORY_RANGES[(i+CATEGORY_RANGES.length-1)%CATEGORY_RANGES.length];
+  return{hue:r.from,from:prev.term,to:r.term};
+});
+
+/* ---------- personal boundaries from naming responses ---------- */
+function sortedResponses(responses){
+  return responses.slice().sort(function(a,b){return normHue(a.hue)-normHue(b.hue);});
+}
+function computeBoundaries(responses){
+  var rs=sortedResponses(responses),out=[];
+  if(rs.length<2)return out;
+  for(var i=0;i<rs.length;i++){
+    var a=rs[i],b=rs[(i+1)%rs.length];
+    if(a.term===b.term)continue;
+    var ha=normHue(a.hue),hb=normHue(b.hue);
+    var span=(hb-ha+360)%360; if(span===0)span=360;
+    out.push({hue:normHue(ha+span/2),from:a.term,to:b.term});
+  }
+  return out.sort(function(x,y){return x.hue-y.hue;});
+}
+function categoryRanges(responses){
+  var rs=sortedResponses(responses),out=[];
+  rs.forEach(function(r){
+    var last=out[out.length-1];
+    if(last&&last.term===r.term){last.toHue=normHue(r.hue);last.count++;}
+    else out.push({term:r.term,fromHue:normHue(r.hue),toHue:normHue(r.hue),count:1});
+  });
+  if(out.length>1&&out[0].term===out[out.length-1].term){
+    var first=out.shift(),last2=out[out.length-1];
+    last2.toHue=first.toHue;last2.count+=first.count;last2.wraps=true;
+  }
+  return out;
+}
+function boundaryDeviation(personal,typical){
+  if(!personal||!personal.length||!typical||!typical.length)return null;
+  var sum=0;
+  typical.forEach(function(tb){
+    var best=Infinity;
+    personal.forEach(function(pb){best=Math.min(best,hueDistance(pb.hue,tb.hue));});
+    sum+=best;
+  });
+  return sum/typical.length;
+}
+function labelEntropy(responses){
+  if(!responses.length)return 0;
+  var counts={},n=responses.length;
+  responses.forEach(function(r){counts[r.term]=(counts[r.term]||0)+1;});
+  var e=0;
+  Object.keys(counts).forEach(function(k){var p=counts[k]/n;e-=p*Math.log2(p);});
+  return e;
+}
+
+/* ---------- categorical perception trials ---------- */
+var CP_BOUNDARY=165; /* green/blue typical boundary */
+function classifyPair(h1,h2){return categoryOfHue(h1)===categoryOfHue(h2)?'within':'across';}
+function generateTrial(rng,forceType){
+  rng=rng||Math.random;
+  var type=forceType||(rng()<0.5?'across':'within');
+  var delta=12+Math.floor(rng()*13); /* 12..24 degrees total separation */
+  var a,b;
+  if(type==='across'){a=CP_BOUNDARY-delta/2;b=CP_BOUNDARY+delta/2;}
+  else if(rng()<0.5){b=CP_BOUNDARY-18;a=b-delta;}      /* both green */
+  else{a=CP_BOUNDARY+18;b=a+delta;}                    /* both blue */
+  var oddHue=rng()<0.5?a:b, baseHue=(oddHue===a)?b:a;
+  var oddIndex=Math.floor(rng()*3);
+  var hues=[baseHue,baseHue,baseHue];hues[oddIndex]=oddHue;
+  return{type:classifyPair(a,b),delta:Math.abs(normHue(b)-normHue(a))>180?360-Math.abs(normHue(b)-normHue(a)):Math.abs(b-a),
+         hues:hues,oddIndex:oddIndex,pair:[a,b]};
+}
+function trialStats(trials){
+  function agg(type){
+    var ts=trials.filter(function(t){return t.type===type;});
+    if(!ts.length)return{n:0,accuracy:null,meanRt:null};
+    var correct=ts.filter(function(t){return t.correct;}).length;
+    var rts=ts.filter(function(t){return typeof t.rtMs==='number';});
+    return{n:ts.length,accuracy:correct/ts.length,
+      meanRt:rts.length?rts.reduce(function(s,t){return s+t.rtMs;},0)/rts.length:null};
+  }
+  var across=agg('across'),within=agg('within');
+  return{across:across,within:within,
+    discriminationIndex:(across.accuracy!==null&&within.accuracy!==null)?across.accuracy-within.accuracy:null};
+}
+
+/* ---------- state & persistence ---------- */
+var LS_KEY='color-naming-lab-v1';
+var state={responses:[],sweepQueue:[],sweepIndex:0,currentHue:null,trials:[],currentTrial:null,trialStart:0,focal:{}};
+function save(){
+  try{localStorage.setItem(LS_KEY,JSON.stringify({responses:state.responses,focal:state.focal}));}catch(e){}
+}
+function load(){
+  try{var raw=localStorage.getItem(LS_KEY);if(!raw)return;
+    var d=JSON.parse(raw);
+    if(Array.isArray(d.responses))state.responses=d.responses;
+    if(d.focal&&typeof d.focal==='object')state.focal=d.focal;
+  }catch(e){}
+}
+function startSweep(seed){
+  var rng=mulberry32(typeof seed==='number'?seed:(Date.now()%2147483647));
+  var hues=[];for(var h=0;h<360;h+=10)hues.push(h);
+  for(var i=hues.length-1;i>0;i--){var j=Math.floor(rng()*(i+1));var t=hues[i];hues[i]=hues[j];hues[j]=t;}
+  state.sweepQueue=hues;state.sweepIndex=0;state.responses=[];
+  state.currentHue=hues[0];
+  renderNaming();save();
+  return hues.slice();
+}
+function answerNaming(termId){
+  if(state.currentHue===null||!termById[termId])return null;
+  var rec={hue:state.currentHue,term:termId};
+  state.responses=state.responses.filter(function(r){return r.hue!==rec.hue;});
+  state.responses.push(rec);
+  state.sweepIndex++;
+  state.currentHue=state.sweepIndex<state.sweepQueue.length?state.sweepQueue[state.sweepIndex]:null;
+  renderNaming();save();
+  return rec;
+}
+function resetNaming(){
+  state.responses=[];state.sweepQueue=[];state.sweepIndex=0;state.currentHue=null;
+  renderNaming();save();
+}
+function startTrial(seed,forceType){
+  var rng=typeof seed==='number'?mulberry32(seed):Math.random;
+  state.currentTrial=generateTrial(rng,forceType);
+  state.trialStart=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
+  renderTrial();
+  return state.currentTrial;
+}
+function answerTrial(index,rtMs){
+  if(!state.currentTrial)return null;
+  var t=state.currentTrial;
+  var rt=(typeof rtMs==='number')?rtMs:(((typeof performance!=='undefined'&&performance.now)?performance.now():Date.now())-state.trialStart);
+  var rec={type:t.type,delta:t.delta,correct:index===t.oddIndex,rtMs:rt};
+  state.trials.push(rec);state.currentTrial=null;
+  renderTrialStats(rec);
+  return rec;
+}
+function saveFocal(termId,hue){
+  if(!termById[termId])return null;
+  state.focal[termId]=normHue(hue);save();renderFocal();
+  return state.focal[termId];
+}
+function focalDeviation(termId){
+  var t=termById[termId];
+  if(!t||t.focalHue===null||typeof state.focal[termId]!=='number')return null;
+  return hueDistance(state.focal[termId],t.focalHue);
+}
+
+/* ---------- DOM rendering ---------- */
+function $(id){return document.getElementById(id);}
+function termZh(id){return termById[id]?termById[id].zh:id;}
+function renderTermButtons(){
+  var box=$('termBtns');box.innerHTML='';
+  TERMS.forEach(function(t){
+    var b=document.createElement('button');
+    b.setAttribute('data-term',t.id);
+    b.innerHTML='<span class="sw" style="background:'+t.swatch+'"></span>'+t.zh+' '+t.en;
+    b.addEventListener('click',function(){answerNaming(t.id);});
+    box.appendChild(b);
+  });
+}
+function renderNaming(){
+  var chip=$('namingChip'),prog=$('sweepProgress'),msg=$('namingMsg');
+  if(state.currentHue!==null){
+    chip.style.background=hslCss(state.currentHue,85,55);
+    prog.textContent='第 '+(state.sweepIndex+1)+' / '+state.sweepQueue.length+' 張';
+    msg.textContent='這張色票你會叫它什麼顏色？（色相在答完後才揭曉）';
+  }else if(state.sweepQueue.length&&state.responses.length>=state.sweepQueue.length){
+    chip.style.background='#3a3047';
+    prog.textContent='完成！共 '+state.responses.length+' 張';
+    msg.textContent='命名完成——下方就是你的個人類別邊界圖。可以再做一次，看看邊界穩不穩定。';
+  }else{
+    chip.style.background='#3a3047';
+    prog.textContent=state.responses.length?('已作答 '+state.responses.length+' 張（未在任務中）'):'尚未開始';
+    msg.textContent='按「開始」後色票會出現在上方，點一個色彩詞作答。';
+  }
+  var bounds=computeBoundaries(state.responses);
+  $('stAnswered').textContent=state.responses.length+' / 36';
+  $('stBoundaries').textContent=state.responses.length>=2?String(bounds.length):'—';
+  var dev=boundaryDeviation(bounds,TYPICAL_BOUNDARIES);
+  $('stDeviation').textContent=dev===null?'—':dev.toFixed(1)+'°';
+  var used={};state.responses.forEach(function(r){used[r.term]=1;});
+  $('stTermsUsed').textContent=state.responses.length?String(Object.keys(used).length)+' 個':'—';
+  var bt=$('boundaryTable');
+  if(bounds.length){
+    var html='<table><tr><th>你的邊界（色相）</th><th>從</th><th>到</th></tr>';
+    bounds.forEach(function(b){
+      html+='<tr><td>'+b.hue.toFixed(0)+'°</td><td><span class="sw2" style="background:'+termById[b.from].swatch+'"></span>'+termZh(b.from)+'</td>'+
+            '<td><span class="sw2" style="background:'+termById[b.to].swatch+'"></span>'+termZh(b.to)+'</td></tr>';
+    });
+    bt.innerHTML=html+'</table>';
+  }else bt.innerHTML='';
+  drawBoundaryChart();
+}
+function drawBoundaryChart(){
+  var cv=$('boundaryCanvas');if(!cv||!cv.getContext)return;
+  var ctx;try{ctx=cv.getContext('2d');}catch(e){ctx=null;}
+  if(!ctx)return;
+  var W=cv.width,H=cv.height;ctx.clearRect(0,0,W,H);
+  var byHue={};state.responses.forEach(function(r){byHue[normHue(r.hue)]=r.term;});
+  var bw=W/36;
+  ctx.font='13px system-ui';ctx.fillStyle='#c3b6cf';
+  ctx.fillText('你的命名',8,18);ctx.fillText('典型邊界（示範值）',8,108);
+  for(var i=0;i<36;i++){
+    var hue=i*10,term=byHue[hue];
+    ctx.fillStyle=term?hslCss(hue,85,55):'#2c2438';
+    ctx.fillRect(i*bw+1,26,bw-2,52);
+    if(term){ctx.fillStyle='#fff';ctx.font='bold 13px system-ui';
+      ctx.fillText(termZh(term),i*bw+bw/2-7,58);}
+    ctx.fillStyle=hslCss(hue,85,55);
+    ctx.fillRect(i*bw+1,116,bw-2,40);
+  }
+  ctx.strokeStyle='#fff';ctx.lineWidth=2;
+  TYPICAL_BOUNDARIES.forEach(function(b){
+    var x=b.hue/360*W;
+    ctx.beginPath();ctx.moveTo(x,112);ctx.lineTo(x,160);ctx.stroke();
+    ctx.fillStyle='#fff';ctx.font='11px system-ui';
+    ctx.fillText(b.hue+'°',Math.min(x+2,W-34),176);
+  });
+  computeBoundaries(state.responses).forEach(function(b){
+    var x=b.hue/360*W;
+    ctx.strokeStyle='#ffd166';ctx.beginPath();ctx.moveTo(x,22);ctx.lineTo(x,82);ctx.stroke();
+  });
+}
+function renderStage(n){
+  var ids=termsUpToStage(n),newIds=STAGES[n-1].adds;
+  $('stageLabel').textContent='階段 '+STAGES[n-1].stage+'（'+ids.length+' 個詞）';
+  $('stageNote').textContent=STAGES[n-1].note;
+  $('stageBar').innerHTML=ids.map(function(id){
+    var t=termById[id];
+    return '<span class="'+(newIds.indexOf(id)>=0?'new':'')+'"><span class="sw2" style="background:'+t.swatch+'"></span>'+t.zh+' '+t.en+'</span>';
+  }).join('');
+}
+function renderLanguages(){
+  var html='<table><tr><th>語言</th><th>基本詞數</th><th>詞彙（簡化）</th><th>備註</th></tr>';
+  LANGUAGES.forEach(function(L){
+    html+='<tr><td><b>'+L.name+'</b></td><td>'+L.count+'</td><td>'+L.terms.join('、')+'</td><td>'+L.note+'</td></tr>';
+  });
+  $('langTable').innerHTML=html+'</table>';
+}
+function renderTrial(){
+  var box=$('trialChips');box.innerHTML='';
+  if(!state.currentTrial)return;
+  state.currentTrial.hues.forEach(function(hue,i){
+    var b=document.createElement('button');b.className='m';
+    b.style.background=hslCss(hue,80,52);
+    b.setAttribute('aria-label','色票 '+(i+1));
+    b.addEventListener('click',function(){answerTrial(i);});
+    box.appendChild(b);
+  });
+  $('trialMsg').textContent='點出與其他兩張不同的那一張。';
+}
+function pct(v){return v===null?'—':Math.round(v*100)+'%';}
+function renderTrialStats(last){
+  var s=trialStats(state.trials);
+  $('stAcross').textContent=pct(s.across.accuracy)+(s.across.n?'（'+s.across.n+' 題）':'');
+  $('stWithin').textContent=pct(s.within.accuracy)+(s.within.n?'（'+s.within.n+' 題）':'');
+  $('stAcrossRt').textContent=s.across.meanRt===null?'—':Math.round(s.across.meanRt)+' ms';
+  $('stWithinRt').textContent=s.within.meanRt===null?'—':Math.round(s.within.meanRt)+' ms';
+  if(last)$('trialMsg').textContent=(last.correct?'答對了！':'答錯了。')+
+    '這一題是'+(last.type==='across'?'跨類別（綠／藍邊界兩側）':'類別內')+'題，色差 '+last.delta.toFixed(0)+'°，反應 '+Math.round(last.rtMs)+' ms。按「開始一題」繼續。';
+  $('trialChips').innerHTML='';
+}
+function renderFocal(){
+  var sel=$('focalTerm'),hue=Number($('focalHue').value);
+  $('focalChip').style.background=hslCss(hue,85,55);
+  var rows=TERMS.filter(function(t){return t.focalHue!==null;}).map(function(t){
+    var mine=state.focal[t.id],dev=focalDeviation(t.id);
+    return '<tr><td><span class="sw2" style="background:'+t.swatch+'"></span>'+t.zh+' '+t.en+'</td>'+
+      '<td>'+t.focalHue+'°</td><td>'+(typeof mine==='number'?mine.toFixed(0)+'°':'—')+'</td>'+
+      '<td>'+(dev===null?'—':dev.toFixed(0)+'°')+'</td></tr>';
+  }).join('');
+  $('focalTable').innerHTML='<table><tr><th>色彩詞</th><th>典型焦點色相</th><th>我的最佳範例</th><th>偏差</th></tr>'+rows+'</table>';
+  if(sel&&termById[sel.value]&&termById[sel.value].focalHue!==null&&typeof state.focal[sel.value]!=='number'){
+    /* keep slider where user left it */
+  }
+}
+function init(){
+  load();
+  renderTermButtons();renderNaming();renderStage(7);renderLanguages();renderTrialStats(null);
+  var sel=$('focalTerm');
+  TERMS.filter(function(t){return t.focalHue!==null;}).forEach(function(t){
+    var o=document.createElement('option');o.value=t.id;o.textContent=t.zh+' '+t.en;sel.appendChild(o);
+  });
+  sel.value='red';$('focalHue').value='0';renderFocal();
+  $('startSweep').addEventListener('click',function(){startSweep();});
+  $('resetNaming').addEventListener('click',function(){resetNaming();});
+  $('stageRange').addEventListener('input',function(){renderStage(Number(this.value));});
+  $('startTrial').addEventListener('click',function(){startTrial();});
+  $('focalHue').addEventListener('input',renderFocal);
+  $('focalTerm').addEventListener('change',function(){
+    var t=termById[this.value];
+    if(t&&t.focalHue!==null)$('focalHue').value=String(typeof state.focal[t.id]==='number'?state.focal[t.id]:t.focalHue);
+    renderFocal();
+  });
+  $('saveFocal').addEventListener('click',function(){saveFocal(sel.value,Number($('focalHue').value));});
+}
+init();
+
+window.__app={
+  hslToRgb:hslToRgb,rgbToHsl:rgbToHsl,rgbToHex:rgbToHex,hexToRgb:hexToRgb,hslCss:hslCss,
+  hueDistance:hueDistance,normHue:normHue,relativeLuminance:relativeLuminance,mulberry32:mulberry32,
+  TERMS:TERMS,STAGES:STAGES,LANGUAGES:LANGUAGES,CATEGORY_RANGES:CATEGORY_RANGES,
+  TYPICAL_BOUNDARIES:TYPICAL_BOUNDARIES,CP_BOUNDARY:CP_BOUNDARY,
+  termsUpToStage:termsUpToStage,categoryOfHue:categoryOfHue,
+  computeBoundaries:computeBoundaries,categoryRanges:categoryRanges,
+  boundaryDeviation:boundaryDeviation,labelEntropy:labelEntropy,
+  classifyPair:classifyPair,generateTrial:generateTrial,trialStats:trialStats,
+  startSweep:startSweep,answerNaming:answerNaming,resetNaming:resetNaming,
+  startTrial:startTrial,answerTrial:answerTrial,saveFocal:saveFocal,focalDeviation:focalDeviation,
+  state:state
+};
+})();
+</script></body></html>
